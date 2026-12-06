@@ -1,0 +1,235 @@
+--- a/cell_load/data_modules/samplers.py
++++ b/cell_load/data_modules/samplers.py
+@@ -495,21 +495,73 @@
+         """
+         global_offset = 0
+         all_batches = []
++        gbc = []          # per-subset species (batch) codes, for STATE_STEP_BALANCE
+         for subset in self.dataset.datasets:
+             if self.use_consecutive_loading:
+                 subset_batches = self._process_subset_consecutive(global_offset, subset)
+             else:
+                 subset_batches = self._process_subset(global_offset, subset)
+             all_batches.extend(subset_batches)
++            gbc.append(self.metadata_caches[subset.dataset.h5_path].batch_codes[
++                np.array(subset.indices)])
+             global_offset += len(subset)
+-        np.random.shuffle(all_batches)
++
++        # STATE_STEP_BALANCE=1: equalise each species' share of TRAINING STEPS without dropping a
++        # single cell. STATE builds one sentence per (species, cell_type, pert) group and a
++        # meta-batch is `batch_size` shuffled sentences, so the per-step species share tracks
++        # SENTENCE COUNT -- i.e. cell count. The earlier fix balanced by CAPPING cells per species
++        # when building the h5ad, which equalises the share by DISCARDING data (mouse and zebrafish
++        # were cut to ~1% of what exists). Here the pool stays whole and the ORDER is drawn 1/3 per
++        # species: under-represented species are resampled, over-represented ones are subsampled
++        # within an epoch, and since the order is redrawn every epoch every cell is still seen.
++        # Same principle as cf_balanced_sampler.py on the CellFlow side.
++        import os as _os
++        if _os.environ.get("STATE_STEP_BALANCE") == "1" and all_batches:
++            # global index -> species code. Sentences hold GLOBAL indices and each sentence comes
++            # from one (species, cell_type, pert) group, so the first element identifies its species.
++            codes = np.concatenate(gbc) if gbc else np.zeros(0, dtype=int)
++            spp = np.array([codes[b0[0]] for b0 in all_batches])
++            rs = np.random.RandomState(int(self.seed) + int(getattr(self, "epoch", 0) or 0))
++            by = {int(c): np.flatnonzero(spp == c) for c in np.unique(spp)}
++            per = int(np.ceil(len(all_batches) / max(len(by), 1)))
++            picked = np.concatenate(
++                [rs.choice(ix, size=per, replace=len(ix) < per) for ix in by.values()])
++            rs.shuffle(picked)
++            picked = picked[: len(all_batches)]
++            logger.info(
++                "STATE_STEP_BALANCE on: %d sentences, per-species step share %s (pool share %s)",
++                len(picked),
++                {c: round(float((spp[picked] == c).mean()), 3) for c in by},
++                {c: round(float((spp == c).mean()), 3) for c in by})
++            all_batches = [all_batches[i] for i in picked]
++        else:
++            np.random.shuffle(all_batches)
+ 
+         return all_batches
+ 
+     def __iter__(self) -> Iterator[list[int]]:
+         # Shuffle the order of batches each time we iterate in non-distributed mode.
++        #
++        # STATE_FAST_SAMPLER=1: rebuild the batches ONCE and thereafter only reshuffle their ORDER.
++        #
++        # DO NOT USE THIS TO SPEED UP TRAINING -- it does not. The comment that used to sit here
++        # argued that _create_batches() is O(n_cells), an epoch is only ~37 steps, so a 44k-step run
++        # spends ~1193 rebuilds x ~34 s = 11.3 h of a 12 h wall-clock here. That was arithmetic, not
++        # measurement, and it is wrong: _create_batches() costs 0.05 s, and an A/B of this flag
++        # measured 311 s vs 308 s over 400 steps -- no effect.
++        # The real cost was per-batch data loading (8192 single-row h5py reads per batch); see
++        # STATE_INMEM in cell_load/dataset/_perturbation.py, which gives 2.68x end-to-end.
++        # Kept only because it is harmless and already measured. Off by default.
++        import os as _os
++        import random as _random
+         if not self.distributed:
+-            self.batches = self._create_batches()
++            if _os.environ.get("STATE_FAST_SAMPLER") == "1":
++                if getattr(self, "_cached_batches", None) is None:
++                    self._cached_batches = self._create_batches()
++                self.batches = list(self._cached_batches)
++                _random.Random(self.seed + self.epoch).shuffle(self.batches)
++            else:
++                self.batches = self._create_batches()
+         yield from self.batches
+ 
+     def __len__(self) -> int:
+--- a/cell_load/dataset/_perturbation.py
++++ b/cell_load/dataset/_perturbation.py
+@@ -537,6 +537,14 @@
+         return samples
+ 
+     def _use_batched_fetch(self) -> bool:
++        # STATE_BATCHED_FETCH=1 turns on __getitems__'s VECTORISED branch without also turning on
++        # use_consecutive_loading, which is a SAMPLING change (contiguous file-order sentences,
++        # repeat-padding instead of random resampling) and would make runs non-comparable.
++        # Whether the vectorised branch yields the SAME samples as the per-row fallback is an
++        # empirical question -- verify bitwise before trusting it.
++        import os as _os
++        if _os.environ.get("STATE_BATCHED_FETCH") == "1":
++            return True
+         return bool(getattr(self.mapping_strategy, "use_consecutive_loading", False))
+ 
+     def _validate_additional_obs(self, additional_obs: list[str] | None) -> list[str]:
+@@ -905,6 +913,9 @@
+         return max_col + 1
+ 
+     def _get_matrix_shape(self, matrix_obj) -> tuple[int, int]:
++        # STATE_INMEM returns the obsm matrix as an in-RAM ndarray, which has .shape like h5py.
++        if isinstance(matrix_obj, np.ndarray):
++            return int(matrix_obj.shape[0]), int(matrix_obj.shape[1])
+         if isinstance(matrix_obj, h5py.Dataset):
+             if len(matrix_obj.shape) == 1:
+                 return int(matrix_obj.shape[0]), 1
+@@ -928,6 +939,15 @@
+             n_cols = self._infer_n_cols_from_indices(matrix_obj["indices"])
+             return n_rows, n_cols
+ 
++        # STATE_INMEM keeps the obsm matrix as an in-RAM ndarray; it has .shape like the
++
++        # h5py cases handled above.
++
++        if isinstance(matrix, np.ndarray):
++
++            return int(matrix.shape[0]), int(matrix.shape[1])
++
++
+         raise TypeError(
+             f"Unsupported matrix storage type: {type(matrix_obj).__name__}. "
+             "Expected h5py.Dataset or CSR-encoded h5py.Group."
+@@ -1005,9 +1025,73 @@
+         return dense
+ 
+     def _get_obsm_matrix(self, key: str):
++        # CACHE FIRST. The h5py containment check below costs ~32 us and this is called ~15000
++        # times per batch (once per fetched row), so leaving it ahead of the cache lookup made it
++        # the single largest line in the profile: 1.50 s tottime / 2.31 s cumtime out of 3.2 s,
++        # i.e. 72% of __getitems__ -- an HDF5 lookup on a path whose data is already in RAM.
++        _c = getattr(self, "_inmem_obsm", None)
++        if _c is not None and key in _c:
++            return _c[key]
+         path = f"/obsm/{key}"
+         if path not in self.h5_file:
+             raise KeyError(f"obsm key '{key}' not found in {self.h5_path}")
++        # STATE_INMEM=1: hold the obsm matrix in RAM instead of re-reading rows from HDF5.
++        #
++        # fetch_obsm_expression reads ONE ROW per call (`matrix[idx]`), and a batch is
++        # cell_sentence_len x batch_size = 256 x 32 = 8192 cells, so a single batch issues 8192
++        # separate h5py reads. Measured cost: 0.67 s/batch, i.e. ~25 s per 37-step epoch and 94% of
++        # a 12 h run -- which looked like an epoch-boundary cost but is per-batch IO. The training
++        # matrix here is 295808 x 1925 float32 = 2.3 GB, so it fits in RAM comfortably.
++        # Off by default: a much larger dataset would not fit.
++        import os as _os
++        # STATE_MMAP=1: same object as STATE_INMEM (a float32 ndarray), but backed by a memory-
++        # mapped .npy sidecar instead of an anonymous RAM allocation.
++        #
++        # WHY. The STATE_INMEM cache is an INSTANCE attribute filled LAZILY, i.e. AFTER the
++        # DataLoader forks, so copy-on-write cannot share it: num_workers=8 costs 8 full copies.
++        # On the rp build (2,216,471 rows) that is 8 x 18.2 GB for X_se, and it is what made the
++        # se arm peak at 342 GB and OOM-kill any job asking for less.
++        #
++        # With a mapping, every worker faults the SAME page-cache pages: per-worker RSS is ~0 and
++        # the pages are EVICTABLE, so a memory shortfall degrades to re-reading from disk instead
++        # of killing the job -- which is the property that matters, since the OOM failure mode has
++        # already cost two relaunches.
++        #
++        # mmap_mode="c" (copy-on-write), NOT "r": the three consumer sites dispatch on
++        # isinstance(matrix, np.ndarray) -- np.memmap is a subclass, so they are unchanged -- but
++        # _fetch_obsm_expression (row path) calls torch.from_numpy on the row, which emits a
++        # non-writable-array UserWarning once per row (8192 per batch) under "r". "c" is writable,
++        # nothing here ever writes, and unwritten pages stay shared and evictable.
++        #
++        # The sidecar is built ONCE, atomically (tmp + os.replace), and is safe to delete: it is a
++        # derived cache, rebuilt on demand. Prebuild it in the PARENT (prebuild_obsm_mmap.py) so
++        # the workers only ever map it.
++        if _os.environ.get("STATE_MMAP") == "1":
++            import numpy as _np
++            if not hasattr(self, "_inmem_obsm"):
++                self._inmem_obsm = {}
++            if key not in self._inmem_obsm:
++                side = f"{self.h5_path}.cellload_mmap.{key}.f32.npy"
++                if not _os.path.exists(side):
++                    tmp = f"{side}.tmp{_os.getpid()}"
++                    arr = _np.asarray(self.h5_file[path][:], dtype=_np.float32)
++                    # np.save APPENDS ".npy" when handed a PATH whose name does not end in .npy,
++                    # so np.save(tmp, ...) silently wrote tmp+".npy" and the replace below failed
++                    # with FileNotFoundError -- after every worker had written its own full copy
++                    # (8 x 17 GB of orphans). Handing it an open FILE OBJECT suppresses that.
++                    with open(tmp, "wb") as _fh:
++                        _np.save(_fh, arr)
++                    _os.replace(tmp, side)      # atomic: concurrent workers cannot see a partial file
++                    del arr
++                self._inmem_obsm[key] = _np.load(side, mmap_mode="c")
++            return self._inmem_obsm[key]
++        if _os.environ.get("STATE_INMEM") == "1":
++            if not hasattr(self, "_inmem_obsm"):
++                self._inmem_obsm = {}
++            if key not in self._inmem_obsm:
++                import numpy as _np
++                self._inmem_obsm[key] = _np.asarray(self.h5_file[path][:], dtype=_np.float32)
++            return self._inmem_obsm[key]
+         return self.h5_file[path]
+ 
+     def _fetch_gene_expression_batch(self, indices: np.ndarray) -> torch.Tensor:
+@@ -1072,7 +1156,11 @@
+         if indices.size == 0:
+             return torch.empty((0, n_cols), dtype=torch.float32)
+ 
+-        if isinstance(matrix, h5py.Dataset):
++        # STATE_INMEM path. Reached only if use_consecutive_loading=True (see _use_batched_fetch);
++        # without this branch that combination raises "Unsupported obsm storage: ndarray".
++        if isinstance(matrix, np.ndarray):
++            dense = np.ascontiguousarray(matrix[indices], dtype=np.float32)
++        elif isinstance(matrix, h5py.Dataset):
+             dense = self._fetch_dense_matrix_batch(matrix, indices, n_cols)
+         elif self._is_csr_group(matrix):
+             dense = self._fetch_csr_matrix_batch(matrix, indices, n_cols)
+@@ -1131,6 +1219,11 @@
+         matrix = self._get_obsm_matrix(key)
+         _, n_cols = self._get_matrix_shape(matrix)
+ 
++        # STATE_INMEM path: _get_obsm_matrix may return an in-RAM ndarray, which the h5py branch
++        # below would reject with "Unsupported obsm storage".
++        if isinstance(matrix, np.ndarray):
++            return torch.from_numpy(np.asarray(matrix[idx], dtype=np.float32).reshape(-1))
++
+         if isinstance(matrix, h5py.Dataset):
+             row_data = np.asarray(matrix[idx], dtype=np.float32)
+             if row_data.ndim == 0:
+@@ -1313,6 +1406,14 @@
+             batch_dict["ctrl_cell_counts"] = ctrl_cell_counts
+ 
+         if has_barcodes:
++            # STATE_BARCODE_NP=1 (2026-11-18, arc_split_benchmark): ship the barcodes as ONE numpy string array
++            # instead of a list of 16,384 Python str objects. Same values, same order; only the container changes,
++            # so the worker->main pickling cost (measured: the dominant main-process cost at 64 x 256 cells) drops.
++            import os as _os
++            if _os.environ.get("STATE_BARCODE_NP") == "1":
++                import numpy as _np
++                pert_cell_barcode_list = _np.asarray(pert_cell_barcode_list, dtype=str)
++                ctrl_cell_barcode_list = _np.asarray(ctrl_cell_barcode_list, dtype=str)
+             batch_dict["pert_cell_barcode"] = pert_cell_barcode_list
+             batch_dict["ctrl_cell_barcode"] = ctrl_cell_barcode_list
+ 

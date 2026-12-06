@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+/panels/
+/large_data/
+.ipynb_checkpoints/
+/internal/
+# downloaded by the user (step that draws Figure 3H)
+/source_data/organoid_disease/asd/GO_Biological_Process_2023.gmt
+/data/
+/work/
+# tables behind the panels (185 MB): kept out of the GitHub repository for now, they go to a data repository
+/source_data/
+# working records that are kept locally and are not part of the release
+/figures/
+/corrected_panels/
+/reference_panels/
+/pipeline/README.md
+/pipeline/_STEPS_header.tsv
+/pipeline/*/README.md
+/pipeline/*/EVAL.md
+/pipeline/*/STEPS.tsv
+/tools/*
+!/tools/check_book.py
+!/tools/build_book_nav.py
+!/tools/book_contents_head.md

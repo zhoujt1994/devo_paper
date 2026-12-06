@@ -1,0 +1,98 @@
+# Local patch of CellFlow (cellflow-tools 0.0.10.dev2, checkout of theislab/cellflow at commit 76796ef5fdafc14b610f3d8516540ac2663cbfeb).
+# Apply with `git apply` in the checkout before training (step C1). Two changes:
+#   src/cellflow/training/_trainer.py   reads CF_TRAIN_SEED (default 0) and seeds both training RNGs with it (upstream: both fixed to 0).
+#   src/cellflow/data/_dataloader.py    precomputes the index list of every source and target distribution (speed only; same draws).
+diff --git a/src/cellflow/data/_dataloader.py b/src/cellflow/data/_dataloader.py
+index 70bd91e..2f44b8a 100644
+--- a/src/cellflow/data/_dataloader.py
++++ b/src/cellflow/data/_dataloader.py
+@@ -34,6 +34,20 @@ class TrainSampler:
+         self._control_to_perturbation_keys = sorted(data.control_to_perturbation.keys())
+         self._has_condition_data = data.condition_data is not None
+ 
++        # PRECOMPUTED index lists per distribution. The two covariate masks are STATIC for the
++        # whole run, but sample() used to rebuild them every batch:
++        #     mask = split_covariates_mask == idx   -> O(n_cells) comparison
++        #     np.where(mask)[0]                     -> another O(n_cells) pass
++        # twice per batch, for every training step. Hoisting it here makes sampling
++        # O(batch_size) instead of O(n_cells) per step and is bit-exact: rng.choice is still
++        # called once per side with the same candidate array and the same draw order.
++        self._src_idcs = [
++            np.where(data.split_covariates_mask == i)[0] for i in range(self.n_source_dists)
++        ]
++        self._tgt_idcs = [
++            np.where(data.perturbation_covariates_mask == j)[0] for j in range(self.n_target_dists)
++        ]
++
+     def _sample_target_dist_idx(self, source_dist_idx, rng):
+         """Sample a target distribution index given the source distribution index."""
+         return rng.choice(self._data.control_to_perturbation[source_dist_idx])
+@@ -45,18 +59,17 @@ class TrainSampler:
+             result[key] = np.expand_dims(arr[idx], 0)
+         return result
+ 
+-    def _sample_from_mask(self, rng, mask) -> np.ndarray:
+-        """Sample indices according to a mask."""
+-        # Convert mask to probability distribution
+-        valid_indices = np.where(mask)[0]
++    def _sample_from_mask(self, rng, mask=None, valid_indices=None) -> np.ndarray:
++        """Sample batch_size indices uniformly from the candidates.
+ 
+-        # Handle case with no valid indices (should not happen in practice)
++        `valid_indices` is the precomputed candidate array (fast path). `mask` is retained for
++        backwards compatibility and is resolved with np.where as before.
++        """
++        if valid_indices is None:
++            valid_indices = np.where(mask)[0]
+         if len(valid_indices) == 0:
+             raise ValueError("No valid indices found in the mask")
+-
+-        # Sample from valid indices with equal probability
+-        batch_idcs = rng.choice(valid_indices, self.batch_size, replace=True)
+-        return batch_idcs
++        return rng.choice(valid_indices, self.batch_size, replace=True)
+ 
+     def sample(self, rng) -> dict[str, Any]:
+         """Sample a batch of data.
+@@ -74,13 +87,13 @@ class TrainSampler:
+         source_dist_idx = rng.integers(0, self.n_source_dists)
+ 
+         # Get source cells
+-        source_cells_mask = self._data.split_covariates_mask == source_dist_idx
+-        source_batch_idcs = self._sample_from_mask(rng, source_cells_mask)
++        source_batch_idcs = self._sample_from_mask(
++            rng, valid_indices=self._src_idcs[source_dist_idx])
+         source_batch = self._data.cell_data[source_batch_idcs]
+ 
+         target_dist_idx = self._sample_target_dist_idx(source_dist_idx, rng)
+-        target_cells_mask = self._data.perturbation_covariates_mask == target_dist_idx
+-        target_batch_idcs = self._sample_from_mask(rng, target_cells_mask)
++        target_batch_idcs = self._sample_from_mask(
++            rng, valid_indices=self._tgt_idcs[target_dist_idx])
+         target_batch = self._data.cell_data[target_batch_idcs]
+ 
+         if not self._has_condition_data:
+diff --git a/src/cellflow/training/_trainer.py b/src/cellflow/training/_trainer.py
+index f013069..e5734bc 100644
+--- a/src/cellflow/training/_trainer.py
++++ b/src/cellflow/training/_trainer.py
+@@ -110,8 +110,17 @@ class CellFlowTrainer:
+             The trained model.
+         """
+         self.training_logs = {"loss": []}
+-        rng_jax = jax.random.PRNGKey(0)
+-        rng_np = np.random.default_rng(0)
++        # CF_TRAIN_SEED (default 0) -- LOCAL PATCH 2026-08-21.
++        # Upstream hardcodes both RNGs to 0, so `CellFlow.prepare_model(seed=...)` varies parameter
++        # INITIALISATION only: every "seed" replicate then sees a bit-identical batch sequence and
++        # identical flow-matching noise. A 3-seed spread built that way is an init-only floor, not
++        # run-to-run variance, and dividing effect sizes by it overstates significance.
++        # Default 0 reproduces every released arm byte-for-byte; set CF_TRAIN_SEED to vary the
++        # data order and the step noise together with the init seed.
++        import os as _os
++        _ts = int(_os.environ.get("CF_TRAIN_SEED", "0"))
++        rng_jax = jax.random.PRNGKey(_ts)
++        rng_np = np.random.default_rng(_ts)
+ 
+         # Initiate callbacks
+         valid_loaders = valid_loaders or {}

@@ -1,0 +1,46 @@
+diff --git a/src/state/tx/utils/__init__.py b/src/state/tx/utils/__init__.py
+index e4fcf9a..c9c4bda 100644
+--- a/src/state/tx/utils/__init__.py
++++ b/src/state/tx/utils/__init__.py
+@@ -148,6 +148,41 @@ def get_checkpoint_callbacks(output_dir: str, name: str, val_freq: int, _ckpt_ev
+     )
+     callbacks.append(best_ckpt)
+ 
++    # STATE_KEEP_ALL_CKPTS=1 additionally retains EVERY validation-point checkpoint, step-stamped.
++    # The default callback above is save_top_k=1, so only `best` and `last` survive and there is no
++    # way to plot test performance against training step -- which is exactly what is needed to
++    # compare val_loss with held-out task performance at matched iterations, and to choose a
++    # checkpoint on a criterion other than the scored pairs. Off unless the env var is set, so
++    # normal runs keep their previous disk footprint.
++    import os as _os
++    if _os.environ.get("STATE_KEEP_ALL_CKPTS") == "1":
++        callbacks.append(
++            ModelCheckpoint(
++                dirpath=checkpoint_dir,
++                filename="step{step:07d}",
++                auto_insert_metric_name=False,
++                save_top_k=-1,
++                every_n_train_steps=val_freq,
++            )
++        )
++
++    # STATE_RESUME_EVERY=<n> (2026-11-17, arc_split_benchmark): an extra rolling checkpoint every n steps,
++    # resume_step<step>.ckpt (save_top_k=2 by step, newest kept), so a preempted run loses <= n steps
++    # while val_freq (and so Arc's val_loss selection schedule) stays unchanged. Checkpointing only.
++    _re = int(_os.environ.get("STATE_RESUME_EVERY", "0") or 0)
++    if _re > 0:
++        callbacks.append(
++            ModelCheckpoint(
++                dirpath=checkpoint_dir,
++                filename="resume_step{step:07d}",
++                auto_insert_metric_name=False,
++                monitor="step",
++                mode="max",
++                save_top_k=2,
++                every_n_train_steps=_re,
++            )
++        )
++
+     return callbacks
+ 
+ 

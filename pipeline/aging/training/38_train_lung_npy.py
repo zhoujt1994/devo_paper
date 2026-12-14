@@ -1,7 +1,7 @@
 """Training entry point of Devo spatial and Devo no spatial (step 1 of methods/5_02_aging_training_rollout_pairing_rule.md and
 step 5 of methods/6_01_lung_dataset_pairs_training_prediction.md).
 
-Trains the Devo flow-matching model (package `devo`, branch spatial_release) on a compact store: expression matrix X.npy, neighbour
+Trains the Devo flow-matching model (package `devo`) on a compact store: expression matrix X.npy, neighbour
 index table and source -> target pair tables. Microenvironment input: the mean expression of the k nearest neighbours of the source
 cell (DEVO_FM_NBR_MEAN=1), embedded by a two-layer MLP and added to the target token. Devo no spatial zeroes that embedding
 (DEVO_FM_NON_SPATIAL=True). All settings come from environment variables that the launchers set (run_aging_ctonly.sh,
@@ -11,7 +11,7 @@ Input   $DEVO_LU_ROOT (store), $DEVO_PKG/datasets/<llm>_embeddings_*.tsv (label 
 Output  $DEVO_FM_LOGGER_DIR/{model.pt, model_0.9999.pt (EMA), ckpt_<step>.pt, opt*.pt, log files}
 """
 import os, sys, json
-sys.path.insert(0, os.path.join(os.environ['DEVO_PKG'], 'src'))   # src/ of the Devo package checkout (branch spatial_release): devo/
+sys.path.insert(0, os.environ['DEVO_PKG'])   # checkout of the Devo package: devo/
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # lung_npy_dataset.py
 import torch
 import numpy as np
@@ -53,7 +53,7 @@ args.update({
     'num_layers': int(os.environ.get('DEVO_FM_LAYERS', 3)),
     'num_heads': int(os.environ.get('DEVO_FM_HEADS', 16)),
     # DEVO_FM_DROPOUT: encoder-layer AND token in/out dropout (unset: PyTorch's 0.1 inside the encoder only)
-    'dropout': float(os.environ['DEVO_FM_DROPOUT']) if os.environ.get('DEVO_FM_DROPOUT') else None,
+    'fm_dropout': float(os.environ['DEVO_FM_DROPOUT']) if os.environ.get('DEVO_FM_DROPOUT') else None,
     'non_spatial': _NON_SPATIAL,
     # DEVO_FM_RESUME: a modelNNNNNN.pt file (optNNNNNN.pt beside it) to continue from step NNNNNN -- weights via
     # resume_model (TrainLoop's own resume path is disabled), step/optimizer/EMA set below
@@ -63,8 +63,7 @@ os.makedirs(LOG, exist_ok=True)
 logger.configure(dir=LOG)
 acc = Accelerator()
 model = get_models(args)
-diffusion = create_diffusion(timestep_respacing="", flow_matching=True,
-                             fm_source_start=False)
+diffusion = create_diffusion(timestep_respacing="", flow_matching=True)
 from devo.helper.resample import create_named_schedule_sampler
 sampler = create_named_schedule_sampler(args['schedule_sampler'], diffusion)
 loader = get_lung_npy_dataloader(ROOT, 'train', batch_size=args['batch_size'],

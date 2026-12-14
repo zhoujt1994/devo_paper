@@ -2,7 +2,8 @@
 
 This repository holds the code that leads from the downloaded data to every main and supplementary figure of the paper:
 data preparation, training, inference, scoring and plotting. The Devo model is a separate package and is not copied here;
-the first page of each section names the branch and the commit of the package that the section uses.
+it is the repository [siyuh/Devo](https://github.com/siyuh/Devo), and one commit of it (`441fb84`) serves every section. The first page of each section names
+that commit and the earlier state of the code that trained the models of the section.
 
 ## Where to start
 

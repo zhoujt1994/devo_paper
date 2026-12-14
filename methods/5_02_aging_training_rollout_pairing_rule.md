@@ -26,7 +26,7 @@ weights `model_0.9999.pt`.
 bash pipeline/aging/training/aging_2_train.sh "sp_ot50 nosp_ot50 sp_fwd nosp_fwd sp_rand nosp_rand" "0 1 2 3 4 5"
 ```
 
-- **Inputs:** `$DEVO_PAPER_WORK/aging/datasets/aging_h5ct_{ot50,fwd,rand}/` (step 5 of [atlas, registration and training pairs](5_01_aging_atlas_registration_pairs.md)); `$DEVO_PKG/src/devo`; `$DEVO_PKG/datasets/Bio-Medical-Llama-3-8B_embeddings_*.tsv`
+- **Inputs:** `$DEVO_PAPER_WORK/aging/datasets/aging_h5ct_{ot50,fwd,rand}/` (step 5 of [atlas, registration and training pairs](5_01_aging_atlas_registration_pairs.md)); `$DEVO_PKG/devo`; `$DEVO_PKG/datasets/Bio-Medical-Llama-3-8B_embeddings_*.tsv`
 - **Outputs:** `$DEVO_PAPER_WORK/aging/aging_h5ct_latent_{sp,nosp}_{ot50,fwd,rand}/{model.pt,model_0.9999.pt,ckpt_*.pt}`; logs in `$DEVO_PAPER_WORK/aging/logs/`
 - **Scripts:** [`pipeline/aging/training/aging_2_train.sh`](../pipeline/aging/training/aging_2_train.sh), [`pipeline/aging/training/run_aging_ctonly.sh`](../pipeline/aging/training/run_aging_ctonly.sh), [`pipeline/aging/training/38_train_lung_npy.py`](../pipeline/aging/training/38_train_lung_npy.py), [`pipeline/aging/training/lung_npy_dataset.py`](../pipeline/aging/training/lung_npy_dataset.py)
 - **Resources:** 1 GPU per model, 10 loader workers

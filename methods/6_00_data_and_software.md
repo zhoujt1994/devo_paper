@@ -28,12 +28,11 @@ are.
 
 ## Software
 
-**Devo package.** As in the aging section: `src/devo/` of the branch `spatial_release`, commit
-`60d29d0b31a7975a7ddef314ea029c88daf80edc`. `DEVO_PKG` must point to a checkout of that branch. Entry points:
+**Devo package.** As in the aging section: the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `spatial_release` of the development repository, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. Entry points:
 
 | Script | Used in | Functions of the package that it calls |
 |---|---|---|
-| [`pipeline/aging/training/38_train_lung_npy.py`](../pipeline/aging/training/38_train_lung_npy.py), called by [`pipeline/lung/training/run_latent_fix.sh`](../pipeline/lung/training/run_latent_fix.sh) | training | `get_default_args`, `get_models`, `create_diffusion(timestep_respacing="", flow_matching=True, fm_source_start=False)`, `TrainLoop` |
+| [`pipeline/aging/training/38_train_lung_npy.py`](../pipeline/aging/training/38_train_lung_npy.py), called by [`pipeline/lung/training/run_latent_fix.sh`](../pipeline/lung/training/run_latent_fix.sh) | training | `get_default_args`, `get_models`, `create_diffusion(timestep_respacing="", flow_matching=True)`, `TrainLoop` |
 | [`pipeline/lung/inference/39_deg_eval_lung15.py`](../pipeline/lung/inference/39_deg_eval_lung15.py) | prediction | `get_models`, `create_diffusion`, `devo.sample_utils` |
 | [`pipeline/lung/inference/prep_niche_projection.py`](../pipeline/lung/inference/prep_niche_projection.py) | representations of the microenvironment | `get_models` (layers `spatial_embed`) |
 
@@ -97,7 +96,7 @@ All intermediate files of this section are in the run directory `$DEVO_PAPER_WOR
 The wrappers run the chain. Each page gives the single commands as well.
 
 ```bash
-source pipeline/env.sh; export DEVO_PKG=/path/to/devo_spatial_release
+source pipeline/env.sh; export DEVO_PKG=/path/to/Devo
 bash pipeline/lung/data_prep/lung_1_data.sh
 bash pipeline/lung/training/lung_2_train.sh 0 1
 bash pipeline/lung/inference/lung_3_infer.sh 0 1

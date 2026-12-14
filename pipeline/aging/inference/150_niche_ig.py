@@ -30,7 +30,7 @@ else:
     R = os.path.join(WORK, 'datasets/aging_h5ct_fwd'); RUN = 'aging_h5ct_latent_sp_ot50'; W = 'model_0.9999.pt'
 os.environ.update(DEVO_LATENT='ae', DEVO_LATENT_K='100', DEVO_LATENT_REC='1.0', DEVO_LATENT_BASIS=f'{R}/latent_basis_train.npz',
                   DEVO_FM_HIDDEN='1024', DEVO_FM_NBR_MEAN='1')
-sys.path.insert(0, os.path.join(os.environ['DEVO_PKG'], 'src'))   # src/ of the Devo package checkout (branch spatial_release): devo/
+sys.path.insert(0, os.environ['DEVO_PKG'])   # checkout of the Devo package: devo/
 os.chdir(WORK)
 import numpy as np, pandas as pd, torch
 from scipy.stats import spearmanr
@@ -159,7 +159,7 @@ miss, _ = net.load_state_dict(dist_util.load_state_dict(f'{RUN}/{W}'), strict=Fa
 net.eval()
 for p_ in net.parameters(): p_.requires_grad_(False)
 codec = get_codec(net); assert float(codec.trained) == 1.0
-diffusion = create_diffusion(timestep_respacing="", flow_matching=True, fm_source_start=False)
+diffusion = create_diffusion(timestep_respacing="", flow_matching=True)
 wrapped = diffusion._wrap_model(net); nT = diffusion.num_timesteps
 T = lambda a: torch.as_tensor(np.ascontiguousarray(a), dtype=torch.float32, device=dev)
 WO = T(Wout)

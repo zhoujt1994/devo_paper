@@ -24,7 +24,7 @@ import json, time, glob, warnings
 for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '8')
 os.environ['CUDA_VISIBLE_DEVICES'] = os.environ.get('DEVO_LU_GPU', '4')
-sys.path.insert(0, os.path.join(os.environ['DEVO_PKG'], 'src'))   # src/ of the Devo package checkout (branch spatial_release): devo/
+sys.path.insert(0, os.environ['DEVO_PKG'])   # checkout of the Devo package: devo/
 import numpy as np, pandas as pd, torch
 from sklearn.linear_model import Ridge
 warnings.filterwarnings('ignore')
@@ -185,7 +185,7 @@ PK = dict(v=T(np.stack([src, gt], 1)),
           dis=T(np.stack([np.tile(Edi, (n, 1))] * 2, 1)),
           dru=T(np.stack([np.tile(Edr, (n, 1))] * 2, 1)))
 dev = torch.device('cuda')
-diffusion = create_diffusion(timestep_respacing="", flow_matching=True, fm_source_start=False)
+diffusion = create_diffusion(timestep_respacing="", flow_matching=True)
 
 for run in RUNS:
     ck = f'{run}/model.pt'

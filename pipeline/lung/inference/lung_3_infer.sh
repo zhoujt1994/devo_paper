@@ -10,7 +10,7 @@
 # Resources: 2 GPU (one per model); memory and run time were not recorded.
 set -eu
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); source "$HERE/../../env.sh"
-: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package (branch spatial_release)}"
+: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package}"
 PY=${PY:-python}; W=$DEVO_PAPER_WORK/lung; S=$HERE/../scoring; mkdir -p "$W/logs"; cd "$W"
 G1=${1:-0}; G2=${2:-1}; R=$W/datasets/lung_moscot_npy
 source "$HERE/../../aging/configs/eval_sampler.env"          # Heun, 10 steps, bf16

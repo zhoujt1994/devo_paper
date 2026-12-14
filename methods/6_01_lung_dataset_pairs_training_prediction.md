@@ -90,7 +90,7 @@ folder with the suffix `_c10k`.
 bash pipeline/lung/training/lung_2_train.sh 0 1
 ```
 
-- **Inputs:** `$DEVO_PAPER_WORK/lung/datasets/lung_moscot_npy/` (step 4); `$DEVO_PKG/src/devo`; `$DEVO_PKG/datasets/GPT_LUNG_embeddings_*.tsv`
+- **Inputs:** `$DEVO_PAPER_WORK/lung/datasets/lung_moscot_npy/` (step 4); `$DEVO_PKG/devo`; `$DEVO_PKG/datasets/GPT_LUNG_embeddings_*.tsv`
 - **Outputs:** `$DEVO_PAPER_WORK/lung/lung15_latent_dyn_{nbrmean,nosp}/ckpt_010000.pt`, linked as `$DEVO_PAPER_WORK/lung/lung15_latent_dyn_{nbrmean,nosp}_c10k/model.pt`
 - **Scripts:** [`pipeline/lung/training/lung_2_train.sh`](../pipeline/lung/training/lung_2_train.sh), [`pipeline/lung/training/run_latent_fix.sh`](../pipeline/lung/training/run_latent_fix.sh), [`pipeline/aging/training/38_train_lung_npy.py`](../pipeline/aging/training/38_train_lung_npy.py), [`pipeline/aging/training/lung_npy_dataset.py`](../pipeline/aging/training/lung_npy_dataset.py)
 - **Resources:** 1 GPU per model, 10 loader workers

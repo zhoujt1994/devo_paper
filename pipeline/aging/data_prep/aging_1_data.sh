@@ -8,7 +8,7 @@
 # Resources: 1 GPU for steps 2 and 5 of methods/5_01_*.md; memory and run time were not recorded.
 set -eu
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); source "$HERE/../../env.sh"
-: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package (branch spatial_release)}"
+: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package}"
 PY=${PY:-python}; PYM=${PYM:-python}; GPU=${1:-0}; DS=$DEVO_PAPER_WORK/aging/datasets
 export NUMPY_MADVISE_HUGEPAGE=0; mkdir -p "$DS"
 $PY $HERE/120_aging_store_prep.py                                            # step 1 of methods/5_01_*.md -> $DS/aging_moscot_npy

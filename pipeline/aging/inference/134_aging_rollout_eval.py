@@ -33,7 +33,7 @@ for k, v in dict(DEVO_FM_STEPS='10', DEVO_FM_SOLVER='heun', DEVO_FM_AMP='bf16', 
     os.environ.setdefault(k, v)
 R = os.environ.get('DEVO_RO_ROOT', f'{WORK}/datasets/aging_h5ct_fwd')
 os.environ.update(DEVO_LATENT='ae', DEVO_LATENT_K='100', DEVO_LATENT_REC='1.0', DEVO_LATENT_BASIS=f'{R}/latent_basis_train.npz')
-sys.path.insert(0, os.path.join(os.environ['DEVO_PKG'], 'src'))   # src/ of the Devo package checkout (branch spatial_release): devo/
+sys.path.insert(0, os.environ['DEVO_PKG'])   # checkout of the Devo package: devo/
 warnings.filterwarnings('ignore')
 import numpy as np, pandas as pd, torch
 from scipy.stats import wilcoxon
@@ -100,7 +100,7 @@ if LABEL == 'celltype':                                            # as the load
     for b_ in np.unique(base): Ect[base == b_] = Ect[(base == b_) & ok].mean(0)
 Esp = look(E['species'], f'{sp_}_species_{sp_}'); Edi = look(E['disease'], f"{sp_}_disease_{META['disease']}")
 Edr = look(E['drug'], f'{sp_}_drug_none')
-dev = torch.device('cuda'); diffusion = create_diffusion(timestep_respacing="", flow_matching=True, fm_source_start=False)
+dev = torch.device('cuda'); diffusion = create_diffusion(timestep_respacing="", flow_matching=True)
 T = lambda a: torch.as_tensor(np.ascontiguousarray(a), dtype=torch.float32, device=dev)
 
 

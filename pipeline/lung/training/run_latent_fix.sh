@@ -10,7 +10,7 @@
 # Resources: 1 GPU, 10 loader workers; memory and run time were not recorded.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); source "$HERE/../../env.sh"
-: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package (branch spatial_release)}"
+: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package}"
 PY=${PY:-python}; W=$DEVO_PAPER_WORK/lung; mkdir -p "$W/logs"; cd "$W"
 export DEVO_LU_ROOT=$W/datasets/lung_moscot_npy
 export DEVO_LATENT=ae DEVO_LATENT_K=100 DEVO_LATENT_REC=1.0 DEVO_LATENT_BASIS=$DEVO_LU_ROOT/latent_basis_train.npz

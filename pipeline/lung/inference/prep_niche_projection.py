@@ -25,7 +25,7 @@ os.environ.setdefault('NUMPY_MADVISE_HUGEPAGE', '0'); warnings.filterwarnings('i
 R = os.path.join(WORK, 'datasets/lung_moscot_npy')
 # build of the model of the figure (as lung_3_infer.sh and 39_deg_eval_lung15.py): latent AE, hidden 1024, additive neighbour-mean path
 os.environ.update(DEVO_LATENT='ae', DEVO_LATENT_K='100', DEVO_LATENT_REC='1.0', DEVO_LATENT_BASIS=f'{R}/latent_basis_train.npz', DEVO_FM_HIDDEN='1024', DEVO_FM_NBR_MEAN='1')
-sys.path.insert(0, os.path.join(os.environ['DEVO_PKG'], 'src'))   # src/ of the Devo package checkout (branch spatial_release): devo/
+sys.path.insert(0, os.environ['DEVO_PKG'])   # checkout of the Devo package: devo/
 os.chdir(WORK)
 import numpy as np, pandas as pd, torch
 from scipy.stats import wilcoxon

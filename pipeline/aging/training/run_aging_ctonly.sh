@@ -10,7 +10,7 @@
 # Resources: 1 GPU, 10 loader workers; memory and run time were not recorded.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); source "$HERE/../../env.sh"
-: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package (branch spatial_release)}"
+: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package}"
 PY=${PY:-python}; W=$DEVO_PAPER_WORK/aging; mkdir -p "$W/logs"; cd "$W"
 MODE=${1%%_*}; KIND=${1#*_}; P=${CT_PREFIX:-aging_h5ct}
 export DEVO_LU_ROOT=$W/datasets/${P}_$KIND DEVO_LU_NBR_FILE=nbr_idx48.npy DEVO_LU_LABEL=celltype

@@ -48,7 +48,7 @@ No checksum of the atlas files is recorded. The chain starts from the downloaded
 
 ## Software
 
-**Devo package.** Repository branch `latent-model`, commit `1a448a8a5b4595504419777dfa22046257ba68eb`. The variable `DEVO_PKG`
+**Devo package.** The repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `latent-model` of the development repository, commit `1a448a8a5b4595504419777dfa22046257ba68eb`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The variable `DEVO_PKG`
 points to the checkout.
 
 | environment | used by | packages |

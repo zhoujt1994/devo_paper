@@ -10,7 +10,7 @@
 # Resources: 1 GPU; memory and run time were not recorded.
 set -eu
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); source "$HERE/../../env.sh"
-: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package (branch spatial_release)}"
+: "${DEVO_PKG:?set DEVO_PKG to the checkout of the Devo package}"
 PY=${PY:-python}; W=$DEVO_PAPER_WORK/aging; S=$HERE/../scoring; mkdir -p "$W/logs"; cd "$W"
 ARMS=(${1:-sp_ot50 nosp_ot50}); GPU=${2:-0}; OUT=results/aging_rollout_h5ct; mkdir -p $OUT
 export NUMPY_MADVISE_HUGEPAGE=0

@@ -26,16 +26,14 @@ text). The script that made them is not part of the Devo package; the tables are
 
 ## Software
 
-**Devo package.** The scripts of this section and of the lung section import the python package `devo` from `src/devo/` of the
-branch `spatial_release` of the Devo package, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`. The other sections of this
-repository use another branch. For the scripts of `pipeline/aging/` and `pipeline/lung/`, the variable `DEVO_PKG` must
-therefore point to a checkout of `spatial_release`. The scripts add `$DEVO_PKG/src` to the python path and read the label
+**Devo package.** The scripts of this section and of the lung section import the python package `devo` of the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `spatial_release` of the development repository, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The other sections of this
+repository use the same public commit, so one checkout serves the whole repository. The scripts add `$DEVO_PKG` to the python path and read the label
 tables from `$DEVO_PKG/datasets`. The package has no command-line entry point for these models. The entry points are scripts of
 this repository:
 
 | Script | Used in | Functions of the package that it calls |
 |---|---|---|
-| [`pipeline/aging/training/38_train_lung_npy.py`](../pipeline/aging/training/38_train_lung_npy.py) | training (aging and lung) | `devo.script_util.get_default_args`, `devo.model.get_models`, `devo.diffusion.create_diffusion(timestep_respacing="", flow_matching=True, fm_source_start=False)`, `devo.train_utils.TrainLoop`, `devo.dataset.custom_collate` |
+| [`pipeline/aging/training/38_train_lung_npy.py`](../pipeline/aging/training/38_train_lung_npy.py) | training (aging and lung) | `devo.script_util.get_default_args`, `devo.model.get_models`, `devo.diffusion.create_diffusion(timestep_respacing="", flow_matching=True)`, `devo.train_utils.TrainLoop`, `devo.dataset.custom_collate` |
 | [`pipeline/aging/inference/134_aging_rollout_eval.py`](../pipeline/aging/inference/134_aging_rollout_eval.py) | rollouts | `get_models`, `create_diffusion`, `devo.sample_utils` (sampler), `devo.helper.dist_util` |
 | [`pipeline/aging/inference/150_niche_ig.py`](../pipeline/aging/inference/150_niche_ig.py) | attribution | `get_models`, `create_diffusion`, `devo.latent.get_codec` |
 
@@ -107,7 +105,7 @@ All intermediate files of this section are in the run directory `$DEVO_PAPER_WOR
 Four wrappers run the chain. Each page gives the single commands as well.
 
 ```bash
-source pipeline/env.sh; export DEVO_PKG=/path/to/devo_spatial_release
+source pipeline/env.sh; export DEVO_PKG=/path/to/Devo
 bash pipeline/aging/data_prep/aging_1_data.sh 0
 bash pipeline/aging/training/aging_2_train.sh "sp_ot50 nosp_ot50 sp_fwd nosp_fwd sp_rand nosp_rand" "0 1 2 3 4 5"
 bash pipeline/aging/inference/aging_3_infer.sh "sp_ot50 nosp_ot50 sp_fwd nosp_fwd sp_rand nosp_rand" 0

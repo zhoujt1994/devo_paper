@@ -50,7 +50,7 @@ Two small files are stored in the repository:
 
 ## Software
 
-**Devo package.** The repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `latent-model` of the development repository, commit `1a448a8a5b4595504419777dfa22046257ba68eb`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The working copy that trained the models
+**Devo package.** The repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `73c55218d143b5a271d628fce44335ef36e7827f`. The models of this section were trained with an earlier state of the same code (branch `latent-model` of the development repository, commit `1a448a8a5b4595504419777dfa22046257ba68eb`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The working copy that trained the models
 differed from the earlier commit in one tracked file, `devo/train_utils.py`; the public commit contains that change. Training imports `devo.train_utils.TrainLoop`, the data
 set class and the model builders from `$DEVO_PKG`. Inference imports `devo.script_util`, `devo.model`, `devo.diffusion`,
 `devo.helper.dist_util` and `devo.sample_utils`. The training entry point is not the one of the package but

@@ -10,16 +10,17 @@ The model is conditioned on the stage (as a text embedding and as a continuous d
 
 ## Step 1. Write the text embeddings and the first stage coordinate
 
-Two notebooks of the Devo package. `01d-1.rephrase_stage.ipynb` writes a description and a first developmental coordinate per stage label (`gpt-4-turbo`). `01d-2.GPT_embedding.ipynb` embeds every stage, species, cell type, disease and drug label with `text-embedding-3-large` (3,072 dimensions). The table of cell type labels is named `growth_factor`.
+Two notebooks. [`01d-1.rephrase_stage.ipynb`](../pipeline/embryo/data_prep/notebook/01d-1.rephrase_stage.ipynb) writes a description and a first developmental coordinate per stage label (`gpt-4-turbo`). [`01d-2.GPT_embedding.ipynb`](../pipeline/embryo/data_prep/notebook/01d-2.GPT_embedding.ipynb) embeds every stage, species, cell type, disease and drug label with `text-embedding-3-large` (3,072 dimensions). The table of cell type labels is named `growth_factor`.
 
 ```bash
-# run $DEVO_PKG/notebook/01d-1.rephrase_stage.ipynb and $DEVO_PKG/notebook/01d-2.GPT_embedding.ipynb
+# run pipeline/embryo/data_prep/notebook/01d-1.rephrase_stage.ipynb and 01d-2.GPT_embedding.ipynb
+# (working directory $DEVO_PAPER_WORK/embryo/notebook, PYTHONPATH=$DEVO_PKG)
 # (OPENAI_API_KEY must be set)
 ```
 
 - **Inputs:** the stage, species and cell type labels of the metadata tables (step 3 of [Embryo atlases: preprocessing and gene panel](2_01_embryo_atlases_and_gene_panel.md))
 - **Outputs:** `$DEVO_PAPER_WORK/embryo/datasets/stage_U_label.tsv`, `GPT_embeddings_{stage,species,growth_factor,disease,drug}.tsv`
-- **Scripts:** the two notebooks of the Devo package (not part of this repository)
+- **Scripts:** [`01d-1.rephrase_stage.ipynb`](../pipeline/embryo/data_prep/notebook/01d-1.rephrase_stage.ipynb), [`01d-2.GPT_embedding.ipynb`](../pipeline/embryo/data_prep/notebook/01d-2.GPT_embedding.ipynb)
 
 ## Step 2. Build the developmental coordinate u
 

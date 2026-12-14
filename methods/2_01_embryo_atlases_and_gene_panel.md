@@ -10,39 +10,42 @@ The embryo model is trained on three atlases: mouse (E3.5 to E13.5), zebrafish (
 
 ## Step 1. Convert the Seurat stage files to h5ad
 
-The R script `notebook/01a.load_file.R` of the Devo package converts every mouse and zebrafish stage file to an h5ad file with raw counts and the cell metadata of the atlas. The cell type labels are in `cell_type` or `cell_state`, and the stage is in `day`.
+The R script [`01a.load_file.R`](../pipeline/embryo/data_prep/notebook/01a.load_file.R) converts every mouse and zebrafish stage file to an h5ad file with raw counts and the cell metadata of the atlas. The cell type labels are in `cell_type` or `cell_state`, and the stage is in `day`.
 
 ```bash
-Rscript $DEVO_PKG/notebook/01a.load_file.R
+mkdir -p $DEVO_PAPER_WORK/embryo/notebook && cd $DEVO_PAPER_WORK/embryo/notebook
+Rscript $DEVO_PAPER_REPO/pipeline/embryo/data_prep/notebook/01a.load_file.R    # reads and writes ../datasets/
 ```
 
 - **Inputs:** `$DEVO_PAPER_DATA/embryo/mouse_data/seurat_object_<stage>.rds`, `$DEVO_PAPER_DATA/embryo/zebrafish_data/seurat_object_hpf<h>.rds`
 - **Outputs:** `$DEVO_PAPER_WORK/embryo/datasets/{mouse_data,zebrafish_data}/seurat_object_<stage>.h5ad`
-- **Scripts:** `notebook/01a.load_file.R` of the Devo package (not part of this repository)
+- **Scripts:** [`01a.load_file.R`](../pipeline/embryo/data_prep/notebook/01a.load_file.R)
 
 ## Step 2. Select the gene panel and process every stage
 
-The notebook `notebook/01b.find_used_genes.ipynb` of the Devo package maps mouse and zebrafish Ensembl identifiers to symbols (mygene) and then to human ortholog symbols (`HOM_AllOrganism.rpt`). The panel is the set of human genes that are in the human atlas, in the organoid gene list `gene_list_organoid.npy` and among the orthologs of both other species, without mitochondrial and ribosomal protein genes. It has 1,925 genes in human symbols. Every stage is then renamed to human symbols, genes with the same symbol are summed, the matrix is restricted to the panel, normalised to 10,000 counts per cell and log1p transformed.
+The notebook [`01b.find_used_genes.ipynb`](../pipeline/embryo/data_prep/notebook/01b.find_used_genes.ipynb) maps mouse and zebrafish Ensembl identifiers to symbols (mygene) and then to human ortholog symbols (`HOM_AllOrganism.rpt`). The panel is the set of human genes that are in the human atlas, in the organoid gene list `gene_list_organoid.npy` and among the orthologs of both other species, without mitochondrial and ribosomal protein genes. It has 1,925 genes in human symbols. Every stage is then renamed to human symbols, genes with the same symbol are summed, the matrix is restricted to the panel, normalised to 10,000 counts per cell and log1p transformed.
 
 Mouse stage E8.5b is processed in the same way by two scripts of this repository, because the notebook does not include it. E8.5b is the first stage of the second mouse atlas and has the same age as E8.5a. It is a link of the optimal-transport chain, and it is excluded from training. [`convert_e85b.R`](../pipeline/embryo/data_prep/convert_e85b.R) exports counts, genes, barcodes and metadata of the Seurat object as plain files. [`process_e85b.py`](../pipeline/embryo/data_prep/process_e85b.py) applies the procedure of the notebook to `seurat_object_E8.5b.h5ad` (154,313 cells, 24,552 genes).
 
 ```bash
-# run the notebook $DEVO_PKG/notebook/01b.find_used_genes.ipynb, then for mouse E8.5b:
+# run the notebook pipeline/embryo/data_prep/notebook/01b.find_used_genes.ipynb
+# (working directory $DEVO_PAPER_WORK/embryo/notebook, PYTHONPATH=$DEVO_PKG), then for mouse E8.5b:
 Rscript pipeline/embryo/data_prep/convert_e85b.R
 python pipeline/embryo/data_prep/process_e85b.py    # reads DEVO_PKG
 ```
 
 - **Inputs:** the h5ad files of step 1; `$DEVO_PAPER_DATA/embryo/human_data/GSE157329_*.gz`; `$DEVO_PAPER_DATA/embryo/HOM_AllOrganism.rpt`; `$DEVO_PAPER_WORK/embryo/datasets/gene_list_organoid.npy`; for E8.5b `$DEVO_PAPER_DATA/embryo/mouse_data/seurat_object_E8.5b.rds`
 - **Outputs:** `$DEVO_PAPER_WORK/embryo/datasets/filtered_genes.npy` (the panel, also stored as `source_data/embryo/gene_panel_1925.txt`); `seurat_object_<stage>_processed.h5ad` per mouse and zebrafish stage; `human_data/human_embryo_processed.h5ad`; `$DEVO_PAPER_WORK/embryo/e85b/e85b_*.{mtx,csv}` and `$DEVO_PAPER_WORK/embryo/e85b/seurat_object_E8.5b_processed.h5ad`
-- **Scripts:** `notebook/01b.find_used_genes.ipynb` of the Devo package; [`pipeline/embryo/data_prep/convert_e85b.R`](../pipeline/embryo/data_prep/convert_e85b.R), [`pipeline/embryo/data_prep/process_e85b.py`](../pipeline/embryo/data_prep/process_e85b.py)
+- **Scripts:** [`01b.find_used_genes.ipynb`](../pipeline/embryo/data_prep/notebook/01b.find_used_genes.ipynb), [`pipeline/embryo/data_prep/convert_e85b.R`](../pipeline/embryo/data_prep/convert_e85b.R), [`pipeline/embryo/data_prep/process_e85b.py`](../pipeline/embryo/data_prep/process_e85b.py)
 
 ## Step 3. Write the cell metadata tables
 
-The notebooks `notebook/01c-1.prep_train_data_{mouse,zebrafish,human}.ipynb` of the Devo package concatenate the processed stage files of a species and write one metadata row per cell. Only the cells of these notebooks that write `<species>_meta.csv` are needed. The other cells build training sets of random pairs, which no model of the paper uses.
+The notebooks `01c-1.prep_train_data_{mouse,zebrafish,human}.ipynb` in [`pipeline/embryo/data_prep/notebook/`](../pipeline/embryo/data_prep/notebook/) concatenate the processed stage files of a species and write one metadata row per cell. Only the cells of these notebooks that write `<species>_meta.csv` are needed. The other cells build training sets of random pairs, which no model of the paper uses.
 
 ```bash
 # run the cells that write <species>_meta.csv in
-# $DEVO_PKG/notebook/01c-1.prep_train_data_{mouse,zebrafish,human}.ipynb
+# pipeline/embryo/data_prep/notebook/01c-1.prep_train_data_{mouse,zebrafish,human}.ipynb
+# (working directory $DEVO_PAPER_WORK/embryo/notebook, PYTHONPATH=$DEVO_PKG)
 ```
 
 - **Inputs:** the processed stage files of step 2

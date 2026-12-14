@@ -2,7 +2,7 @@
 """Cells per species and stage of the three embryo atlases (step 4 of methods/2_01_embryo_atlases_and_gene_panel.md).
 
 The cell metadata tables `<species>_meta.csv` (one row per cell, column `stage`) are written by the notebooks
-`notebook/01c-1.prep_train_data_<species>.ipynb` of the Devo package (step 3 of methods/2_01_embryo_atlases_and_gene_panel.md). This script counts the rows per stage and writes the
+`data_prep/notebook/01c-1.prep_train_data_<species>.ipynb` (step 3 of methods/2_01_embryo_atlases_and_gene_panel.md). This script counts the rows per stage and writes the
 table that Figure S1 draws. Mouse stage labels are shortened ("embryonic day 7.25" becomes "E7.25"). Mouse E8.5b is not in the
 mouse metadata table and is therefore not counted (the 1,760,998 cells of the atlas do not include it).
 

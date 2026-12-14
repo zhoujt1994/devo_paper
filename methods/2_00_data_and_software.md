@@ -24,7 +24,7 @@ Three small inputs are stored in the repository, and no script of the repository
 
 ## Software
 
-**Devo package.** The model, the training loop and the sampler are in the Devo package, which is a separate repository. Set `DEVO_PKG` to a checkout of the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `latent-model` of the development repository, commit `1a448a8a5b4595504419777dfa22046257ba68eb`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The scripts of this section use the package in three ways: its notebooks under `notebook/` (pages 2_01 and 2_03), `devo.preprocess_utils` (mouse stage E8.5b), and its entry points for training and sampling (`devo.script_util`, `devo.model`, `devo.diffusion`, `devo.train_utils`, `devo.sample_utils`). The variants of the model are selected through arguments of the training script and through `DEVO_*` environment variables that the package reads.
+**Devo package.** The model, the training loop and the sampler are in the Devo package, which is a separate repository. Set `DEVO_PKG` to a checkout of the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `73c55218d143b5a271d628fce44335ef36e7827f`. The models of this section were trained with an earlier state of the same code (branch `latent-model` of the development repository, commit `1a448a8a5b4595504419777dfa22046257ba68eb`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The scripts of this section use the package in two ways: `devo.preprocess_utils` and `devo.utils` (data preparation), and its entry points for training and sampling (`devo.script_util`, `devo.model`, `devo.diffusion`, `devo.train_utils`, `devo.sample_utils`). The variants of the model are selected through arguments of the training script and through `DEVO_*` environment variables that the package reads.
 
 **Python environments.**
 
@@ -63,7 +63,7 @@ The pipeline writes below `$DEVO_PAPER_WORK/embryo/`. The plotting scripts of `c
 | reference files from real cells | `embryo/scores/ref/` |
 | score tables | `embryo/scores/{store,t12,t34,t56,t7,s3,s6,textgen,model_cache,ablation_scores}/` |
 
-The Devo package reads its default embedding tables from `../datasets/` relative to the working directory. The training launcher therefore runs in `embryo/checkpoints/`. The notebooks of the package run in `$DEVO_PKG/notebook/` and read and write `$DEVO_PKG/datasets/`; make that folder a link to `$DEVO_PAPER_WORK/embryo/datasets/`.
+The Devo package reads its default embedding tables from `../datasets/` relative to the working directory. The training launcher therefore runs in `embryo/checkpoints/`. The notebooks of steps 1 to 3 of [atlases and gene panel](2_01_embryo_atlases_and_gene_panel.md) and of step 1 of [conditions and training data](2_03_embryo_conditions_and_training_data.md) are in [`pipeline/embryo/data_prep/notebook/`](../pipeline/embryo/data_prep/notebook/). They read and write `../datasets/` relative to the working directory and import `devo`; run them with the working directory `$DEVO_PAPER_WORK/embryo/notebook/` and with `$DEVO_PKG` on the python path.
 
 ## Conventions
 

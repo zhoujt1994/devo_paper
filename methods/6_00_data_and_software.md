@@ -28,7 +28,7 @@ are.
 
 ## Software
 
-**Devo package.** As in the aging section: the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `spatial_release` of the development repository, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. Entry points:
+**Devo package.** As in the aging section: the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `73c55218d143b5a271d628fce44335ef36e7827f`. The models of this section were trained with an earlier state of the same code (branch `spatial_release` of the development repository, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. Entry points:
 
 | Script | Used in | Functions of the package that it calls |
 |---|---|---|

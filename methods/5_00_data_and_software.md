@@ -26,7 +26,7 @@ text). The script that made them is not part of the Devo package; the tables are
 
 ## Software
 
-**Devo package.** The scripts of this section and of the lung section import the python package `devo` of the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `441fb846e7adb30680f0d86cdc70fdcfe96bf50d`. The models of this section were trained with an earlier state of the same code (branch `spatial_release` of the development repository, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The other sections of this
+**Devo package.** The scripts of this section and of the lung section import the python package `devo` of the repository [siyuh/Devo](https://github.com/siyuh/Devo), commit `73c55218d143b5a271d628fce44335ef36e7827f`. The models of this section were trained with an earlier state of the same code (branch `spatial_release` of the development repository, commit `60d29d0b31a7975a7ddef314ea029c88daf80edc`); the public commit gave bit-identical weights and generated cells in every case of its test `tests/equivalence`. The other sections of this
 repository use the same public commit, so one checkout serves the whole repository. The scripts add `$DEVO_PKG` to the python path and read the label
 tables from `$DEVO_PKG/datasets`. The package has no command-line entry point for these models. The entry points are scripts of
 this repository:
